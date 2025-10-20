@@ -1,0 +1,188 @@
+<div class="container">
+  <main class="main-content">
+    <!-- Create/Edit Job Description Section -->
+    <section class="job-form-section">
+      <div class="card">
+        <div class="card-header">
+          <h2>
+            <i class="fas fa-plus-circle"></i> 
+            <span>{{ currentEditingId ? 'Edit Job Description' : 'Create Job Description' }}</span>
+          </h2>
+        </div>
+        <div class="card-body">
+          <form (ngSubmit)="saveJobDescription()">
+            <div class="form-group">
+              <label for="jobTitle">Job Title *</label>
+              <input 
+                type="text" 
+                id="jobTitle" 
+                [(ngModel)]="jobTitle"
+                name="jobTitle"
+                placeholder="Enter job title" 
+                class="form-input" 
+                required>
+            </div>
+            <div class="form-group">
+              <label for="jobDescription">Job Description *</label>
+              <textarea 
+                id="jobDescription" 
+                [(ngModel)]="jobDescription"
+                name="jobDescription"
+                placeholder="Enter detailed job description, requirements, and responsibilities..." 
+                class="form-textarea" 
+                rows="8" 
+                required></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> {{ currentEditingId ? 'Update' : 'Save' }} Job Description
+              </button>
+              <button 
+                *ngIf="currentEditingId" 
+                type="button" 
+                (click)="cancelEdit()" 
+                class="btn btn-secondary">
+                <i class="fas fa-times"></i> Cancel Edit
+              </button>
+              <button type="button" (click)="clearForm()" class="btn btn-outline">
+                <i class="fas fa-eraser"></i> Clear Form
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Job Descriptions List Section -->
+    <section class="job-list-section">
+      <div class="card">
+        <div class="card-header">
+          <h2><i class="fas fa-list"></i> All Job Descriptions</h2>
+          <button (click)="loadJobDescriptions()" class="btn btn-outline">
+            <i class="fas fa-sync-alt"></i> Refresh
+          </button>
+        </div>
+        <div class="card-body">
+          <div *ngIf="loading" class="loading-state">
+            <div class="spinner"></div>
+            <p>Loading job descriptions...</p>
+          </div>
+
+          <div *ngIf="!loading && jobDescriptions.length === 0" class="empty-state">
+            <i class="fas fa-briefcase"></i>
+            <h3>No Job Descriptions Found</h3>
+            <p>Create your first job description to get started with resume analysis.</p>
+          </div>
+
+          <div *ngIf="!loading && jobDescriptions.length > 0" class="table-container">
+            <table class="candidates-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Description Preview</th>
+                  <th>Created</th>
+                  <th>Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let job of jobDescriptions; trackBy: trackByJob">
+                  <td>
+                    <div class="job-title">{{ job.title }}</div>
+                  </td>
+                  <td>
+                    <div class="job-preview">{{ truncateText(job.description, 100) }}</div>
+                  </td>
+                  <td>
+                    <div class="date-info">{{ formatDate(job.createdAt) }}</div>
+                  </td>
+                  <td>
+                    <div class="date-info">{{ formatDate(job.updatedAt) }}</div>
+                  </td>
+                  <td>
+                    <div class="action-buttons">
+                      <button 
+                        (click)="viewJobDescription(job)" 
+                        class="btn btn-sm btn-outline" 
+                        title="View Details">
+                        <i class="fas fa-eye"></i>
+                      </button>
+                      <button 
+                        (click)="editJobDescription(job)" 
+                        class="btn btn-sm btn-primary" 
+                        title="Edit">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button 
+                        (click)="confirmDelete(job)" 
+                        class="btn btn-sm btn-danger" 
+                        title="Delete">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Job Description Details Modal -->
+<div *ngIf="showViewModal" class="modal" (click)="closeViewModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ selectedJob?.title }}</h3>
+      <button class="modal-close" (click)="closeViewModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body" *ngIf="selectedJob">
+      <div class="job-details">
+        <div class="detail-section">
+          <h4><i class="fas fa-info-circle"></i> Job Title</h4>
+          <p>{{ selectedJob.title }}</p>
+        </div>
+        <div class="detail-section">
+          <h4><i class="fas fa-file-text"></i> Description</h4>
+          <div class="description-content" [innerHTML]="formatDescription(selectedJob.description)"></div>
+        </div>
+        <div class="detail-section">
+          <h4><i class="fas fa-calendar"></i> Dates</h4>
+          <p><strong>Created:</strong> {{ formatDate(selectedJob.createdAt) }}</p>
+          <p><strong>Updated:</strong> {{ formatDate(selectedJob.updatedAt) }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div *ngIf="showDeleteModal" class="modal" (click)="closeDeleteModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Delete Job Description</h3>
+      <button class="modal-close" (click)="closeDeleteModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-message" style="margin-bottom: 20px;">
+        <i class="fas fa-exclamation-triangle"></i> 
+        Are you sure you want to delete <strong>{{ jobToDelete?.title }}</strong>? This action cannot be undone.
+      </p>
+      
+      <div class="modal-actions">
+        <button (click)="closeDeleteModal()" class="btn btn-outline">
+          Cancel
+        </button>
+        <button (click)="deleteJobDescription()" class="btn btn-danger">
+          <i class="fas fa-trash"></i> Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

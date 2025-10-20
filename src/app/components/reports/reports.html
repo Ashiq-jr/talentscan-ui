@@ -1,0 +1,198 @@
+<div class="container">
+  <main class="main-content">
+    <!-- Filter Section -->
+    <section class="filter-section">
+      <div class="card">
+        <div class="card-header">
+          <h2><i class="fas fa-filter"></i> Filter Reports</h2>
+        </div>
+        <div class="card-body">
+          <div class="filter-controls">
+            <div class="filter-group">
+              <label for="jobTitleFilter">Job Title:</label>
+              <select 
+                id="jobTitleFilter" 
+                [(ngModel)]="selectedJobId"
+                class="form-select">
+                <option [value]="null">All Job Titles</option>
+                <option *ngFor="let job of jobTitles" [value]="job.id">
+                  {{ job.title }}
+                </option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button (click)="applyFilter()" class="btn btn-primary">
+                <i class="fas fa-filter"></i> Apply Filter
+              </button>
+              <button (click)="clearFilter()" class="btn btn-outline">
+                <i class="fas fa-times"></i> Clear Filter
+              </button>
+              <button (click)="exportToExcel()" class="btn btn-success">
+                <i class="fas fa-file-excel"></i> Export to Excel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reports Grid Section -->
+    <section class="reports-section">
+      <div class="card">
+        <div class="card-header">
+          <h2><i class="fas fa-chart-bar"></i> Analysis Reports</h2>
+          <div class="reports-actions">
+            <button (click)="loadReports()" class="btn btn-outline">
+              <i class="fas fa-sync"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div *ngIf="loading" class="loading-state">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading reports...</p>
+          </div>
+
+          <div *ngIf="!loading && filteredReports.length === 0" class="empty-state">
+            <i class="fas fa-chart-bar"></i>
+            <h3>No Reports Found</h3>
+            <p>No analysis reports match your filter criteria or none have been generated yet.</p>
+          </div>
+
+          <div *ngIf="!loading && filteredReports.length > 0" class="table-container">
+            <table class="candidates-table">
+              <thead>
+                <tr>
+                  <th>Candidate Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Job Title</th>
+                  <th>Match Score</th>
+                  <th>Analysis Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let report of filteredReports; trackBy: trackByReport">
+                  <td class="candidate-name">{{ report.candidateName }}</td>
+                  <td class="candidate-email">{{ report.candidateEmail }}</td>
+                  <td class="candidate-phone">{{ report.candidatePhone || 'N/A' }}</td>
+                  <td class="job-title">{{ report.jobTitle }}</td>
+                  <td class="match-score">
+                    <ng-container *ngIf="parseAnalysisResult(report.resultJson) as result">
+                      <span 
+                        class="badge" 
+                        [ngClass]="getMatchScoreBadgeClass(result.MatchScore)">
+                        {{ result.MatchScore }}%
+                      </span>
+                    </ng-container>
+                    <span *ngIf="!parseAnalysisResult(report.resultJson)" class="badge badge-secondary">N/A</span>
+                  </td>
+                  <td class="analysis-date">{{ formatDate(report.createdAt) }}</td>
+                  <td class="actions">
+                    <button (click)="viewReportDetails(report)" class="btn btn-sm btn-outline">
+                      <i class="fas fa-eye"></i> View
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Report Details Modal -->
+<div *ngIf="showReportModal" class="modal" (click)="closeReportModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Analysis Report - {{ selectedReport?.candidateName }}</h3>
+      <button class="modal-close" (click)="closeReportModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body" *ngIf="selectedReport">
+      <div class="report-details">
+        <div class="report-section">
+          <h4><i class="fas fa-user"></i> Candidate Information</h4>
+          <div class="info-grid">
+            <div class="info-item">
+              <label>Name:</label>
+              <span>{{ selectedReport.candidateName }}</span>
+            </div>
+            <div class="info-item">
+              <label>Email:</label>
+              <span>{{ selectedReport.candidateEmail }}</span>
+            </div>
+            <div class="info-item">
+              <label>Phone:</label>
+              <span>{{ selectedReport.candidatePhone || 'N/A' }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="report-section">
+          <h4><i class="fas fa-briefcase"></i> Job Information</h4>
+          <div class="info-grid">
+            <div class="info-item">
+              <label>Job Title:</label>
+              <span>{{ selectedReport.jobTitle }}</span>
+            </div>
+            <div class="info-item">
+              <label>Analysis Date:</label>
+              <span>{{ formatDate(selectedReport.createdAt) }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="report-section" *ngIf="parseAnalysisResult(selectedReport.resultJson) as result">
+          <h4><i class="fas fa-chart-bar"></i> Analysis Results</h4>
+          <div class="analysis-results">
+            <div class="match-score-display">
+              <label>Match Score:</label>
+              <span 
+                class="badge" 
+                [ngClass]="getMatchScoreBadgeClass(result.MatchScore)">
+                {{ result.MatchScore }}%
+              </span>
+            </div>
+            
+            <div class="skills-section" *ngIf="result.MatchedSkills && result.MatchedSkills.length > 0">
+              <h5>Matched Skills:</h5>
+              <div class="skills-tag">
+                <span *ngFor="let skill of result.MatchedSkills" class="skill-tag skill-matched">
+                  {{ skill }}
+                </span>
+              </div>
+            </div>
+            
+            <div class="skills-section" *ngIf="result.MissingSkills && result.MissingSkills.length > 0">
+              <h5>Missing Skills:</h5>
+              <div class="skills-tag">
+                <span *ngFor="let skill of result.MissingSkills" class="skill-tag skill-missing">
+                  {{ skill }}
+                </span>
+              </div>
+            </div>
+            
+            <div class="recommendation-section" *ngIf="result.Recommendation">
+              <h5>Recommendation:</h5>
+              <div class="recommendation-text">
+                {{ result.Recommendation }}
+              </div>
+            </div>
+
+            <div class="analysis-section" *ngIf="result.Analysis">
+              <h5>Detailed Analysis:</h5>
+              <div class="analysis-text">
+                {{ result.Analysis }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,12 @@
+<div class="notification-container">
+  <div 
+    *ngFor="let toast of toasts"
+    class="notification notification-{{ toast.type }}"
+    [class.show]="toast.show"
+    (click)="removeToast(toast.id)">
+    <div class="notification-content">
+      <i class="fas {{ getIcon(toast.type) }}"></i>
+      <span>{{ toast.message }}</span>
+    </div>
+  </div>
+</div>

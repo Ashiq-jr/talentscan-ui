@@ -1,0 +1,99 @@
+/* Resume Analysis Modal Styles */
+.resume-details {
+  display: grid;
+  gap: 25px;
+}
+
+.detail-section {
+  margin-bottom: 20px;
+}
+
+.detail-section h4 {
+  font-size: 1.1rem;
+  color: #1e293b;
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.detail-section h4 i {
+  color: #3b82f6;
+}
+
+/* Score Display */
+.score-display {
+  background: #f8fafc;
+  padding: 15px;
+  border-radius: 8px;
+  text-align: center;
+  margin: 20px 0;
+}
+
+.score {
+  font-weight: 700;
+  font-size: 2.2rem;
+  display: block;
+}
+
+.score.high {
+  color: #10b981;
+}
+
+.score.medium {
+  color: #f59e0b;
+}
+
+.score.low {
+  color: #ef4444;
+}
+
+/* Skills Container */
+.skills-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.skill-tag {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  display: inline-block;
+}
+
+.skill-tag.matched {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.skill-tag.missing {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.no-skills {
+  color: #94a3b8;
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+/* Analysis Text */
+.analysis-text {
+  background: #f8fafc;
+  padding: 15px;
+  border-radius: 8px;
+  line-height: 1.7;
+  color: #334155;
+  margin-top: 10px;
+  white-space: pre-wrap;
+}
+
+.detail-section p {
+  line-height: 1.7;
+  color: #334155;
+  margin: 10px 0;
+}

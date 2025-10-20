@@ -1,0 +1,511 @@
+<div class="container">
+  <main class="main-content">
+    <!-- Mode Toggle -->
+    <div class="mode-toggle">
+      <button 
+        (click)="switchToSingleMode()" 
+        class="mode-btn"
+        [class.active]="!batchMode">
+        <i class="fas fa-user"></i> Single Analysis
+      </button>
+      <button 
+        (click)="switchToBatchMode()" 
+        class="mode-btn"
+        [class.active]="batchMode">
+        <i class="fas fa-users"></i> Batch Analysis
+      </button>
+    </div>
+
+    <!-- Single Analysis Section -->
+    <section class="setup-section" *ngIf="!batchMode">
+      <div class="card">
+        <div class="card-header">
+          <h2><i class="fas fa-cog"></i> Single Analysis Setup</h2>
+          <span class="setup-status" [class.complete]="currentJobId && currentCandidateId">
+            <i class="fas" [class.fa-exclamation-circle]="!currentJobId || !currentCandidateId" [class.fa-check-circle]="currentJobId && currentCandidateId"></i>
+            {{ (currentJobId && currentCandidateId) ? 'Setup complete' : 'Setup incomplete' }}
+          </span>
+        </div>
+        <div class="card-body">
+          <div class="setup-grid">
+            <!-- Job Description -->
+            <div class="setup-item">
+              <div class="setup-item-header">
+                <div class="setup-icon">
+                  <i class="fas fa-briefcase"></i>
+                </div>
+                <div>
+                  <h3>Job Description</h3>
+                  <p class="setup-hint">Select or create a job description</p>
+                </div>
+              </div>
+              <div class="setup-item-body">
+                <select 
+                  [(ngModel)]="currentJobId" 
+                  (change)="onJobChange()"
+                  class="form-select">
+                  <option [ngValue]="null">Select job description...</option>
+                  <option *ngFor="let job of jobDescriptions; trackBy: trackByJob" [ngValue]="job.id">
+                    {{ job.title }}
+                  </option>
+                </select>
+                <button (click)="openJobModal()" class="btn btn-link">
+                  <i class="fas fa-plus"></i> Create New
+                </button>
+              </div>
+            </div>
+
+            <!-- Candidate -->
+            <div class="setup-item">
+              <div class="setup-item-header">
+                <div class="setup-icon">
+                  <i class="fas fa-user"></i>
+                </div>
+                <div>
+                  <h3>Candidate</h3>
+                  <p class="setup-hint">Select or add candidate information</p>
+                </div>
+              </div>
+              <div class="setup-item-body">
+                <select [(ngModel)]="currentCandidateId" class="form-select">
+                  <option [ngValue]="null">Select candidate...</option>
+                  <option *ngFor="let candidate of candidates; trackBy: trackByCandidate" [ngValue]="candidate.id">
+                    {{ candidate.name }}
+                  </option>
+                </select>
+                <button (click)="openCandidateModal()" class="btn btn-link">
+                  <i class="fas fa-plus"></i> Add New
+                </button>
+              </div>
+            </div>
+
+            <!-- Upload Resumes -->
+            <div class="setup-item">
+              <div class="setup-item-header">
+                <div class="setup-icon">
+                  <i class="fas fa-file-pdf"></i>
+                </div>
+                <div>
+                  <h3>Resume Files</h3>
+                  <p class="setup-hint">Upload PDF resumes to analyze</p>
+                </div>
+              </div>
+              <div class="setup-item-body">
+                <div 
+                  class="upload-compact"
+                  (drop)="onDrop($event)"
+                  (dragover)="onDragOver($event)"
+                  (dragleave)="onDragLeave($event)"
+                  [class.drag-over]="isDragging">
+                  <input 
+                    type="file" 
+                    #fileInput
+                    (change)="onFileSelected($event)"
+                    multiple 
+                    accept=".pdf" 
+                    hidden>
+                  <button (click)="fileInput.click()" class="btn btn-outline btn-block">
+                    <i class="fas fa-upload"></i> Choose PDF Files
+                  </button>
+                  <small class="upload-hint">or drag & drop files here</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Start Action -->
+          <div class="quick-action">
+            <button 
+              (click)="analyzeAllResumes()" 
+              class="btn btn-success btn-lg"
+              [disabled]="!currentJobId || analysisItems.length === 0 || analyzing">
+              <i class="fas fa-play-circle"></i> Start Analysis
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Batch Analysis Section -->
+    <section class="batch-section" *ngIf="batchMode">
+      <div class="card">
+        <div class="card-header">
+          <h2><i class="fas fa-layer-group"></i> Batch Analysis Setup</h2>
+          <span class="batch-status">
+            <i class="fas fa-info-circle"></i> <span>{{ analysisItems.length }}</span> candidates ready
+          </span>
+        </div>
+        <div class="card-body">
+          <!-- Job Description Selection -->
+          <div class="batch-job-section">
+            <div class="batch-job-header">
+              <div class="setup-icon">
+                <i class="fas fa-briefcase"></i>
+              </div>
+              <div>
+                <h3>Job Description</h3>
+                <p class="setup-hint">Select the job description for batch analysis</p>
+              </div>
+            </div>
+            <div class="batch-job-body">
+              <select 
+                [(ngModel)]="currentJobId"
+                (change)="onJobChange()"
+                class="form-select">
+                <option [ngValue]="null">Select job description...</option>
+                <option *ngFor="let job of jobDescriptions; trackBy: trackByJob" [ngValue]="job.id">
+                  {{ job.title }}
+                </option>
+              </select>
+              <button (click)="openJobModal()" class="btn btn-link">
+                <i class="fas fa-plus"></i> Create New
+              </button>
+            </div>
+          </div>
+
+          <!-- Batch Add Candidate Section -->
+          <div class="batch-pairs-section">
+            <div class="batch-pairs-header">
+              <h3><i class="fas fa-users"></i> Batch Queue</h3>
+              <button 
+                (click)="openBatchPairModal()" 
+                class="btn btn-primary"
+                [disabled]="!currentJobId">
+                <i class="fas fa-plus"></i> Add Candidate
+              </button>
+            </div>
+            <p class="batch-hint">
+              <i class="fas fa-info-circle"></i>
+              Candidates will appear in the Analysis Queue below
+            </p>
+          </div>
+
+          <!-- Batch Actions -->
+          <div class="batch-actions">
+            <div class="batch-info">
+              <i class="fas fa-info-circle"></i>
+              <span>{{ getBatchStatusMessage() }}</span>
+            </div>
+            <div class="batch-buttons">
+              <button (click)="clearAllItems()" class="btn btn-secondary">
+                <i class="fas fa-trash"></i> Clear All
+              </button>
+              <button 
+                (click)="analyzeAllResumes()" 
+                class="btn btn-success btn-lg"
+                [disabled]="!currentJobId || analysisItems.length === 0 || analyzing">
+                <i class="fas fa-play-circle"></i> Start Batch Analysis
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Unified Analysis Table Section -->
+    <section class="grid-section">
+      <div class="card">
+        <div class="card-header">
+          <h2><i class="fas fa-table"></i> Analysis Queue</h2>
+          <div class="grid-actions">
+            <button (click)="clearAllItems()" class="btn btn-danger">
+              <i class="fas fa-trash"></i> Clear All
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div *ngIf="analysisItems.length === 0" class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <p>No items in queue</p>
+            <small>Add items to get started</small>
+          </div>
+
+          <div *ngIf="analysisItems.length > 0" class="table-container">
+            <table class="analysis-table">
+              <thead>
+                <tr>
+                  <th width="5%">#</th>
+                  <th width="25%">Candidate</th>
+                  <th width="20%">Resume File</th>
+                  <th width="15%">Status</th>
+                  <th width="15%">Match Score</th>
+                  <th width="20%">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of analysisItems; let i = index; trackBy: trackByAnalysisItem">
+                  <td class="row-number">{{ i + 1 }}</td>
+                  <td>
+                    <div class="candidate-info">
+                      <div class="candidate-name">{{ item.candidateName }}</div>
+                      <div class="candidate-email">{{ item.candidateEmail }}</div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="file-info">
+                      <i class="fas fa-file-pdf"></i>
+                      <span>{{ item.fileName }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span 
+                      class="status-badge"
+                      [class.status-pending]="item.status === 'pending'"
+                      [class.status-analyzing]="item.status === 'analyzing'"
+                      [class.status-completed]="item.status === 'completed'"
+                      [class.status-error]="item.status === 'error'">
+                      <i class="fas" 
+                        [class.fa-clock]="item.status === 'pending'"
+                        [class.fa-spinner]="item.status === 'analyzing'"
+                        [class.fa-spin]="item.status === 'analyzing'"
+                        [class.fa-check]="item.status === 'completed'"
+                        [class.fa-times]="item.status === 'error'"></i>
+                      {{ item.status | titlecase }}
+                    </span>
+                  </td>
+                  <td>
+                    <span *ngIf="item.matchScore !== undefined" 
+                      class="score"
+                      [class.high]="item.matchScore >= 80"
+                      [class.medium]="item.matchScore >= 60 && item.matchScore < 80"
+                      [class.low]="item.matchScore < 60">
+                      {{ item.matchScore }}%
+                    </span>
+                    <span *ngIf="item.matchScore === undefined">-</span>
+                  </td>
+                  <td>
+                    <div class="action-buttons">
+                      <button 
+                        *ngIf="item.status === 'completed' && item.result"
+                        (click)="viewResult(item)"
+                        class="btn btn-small btn-primary">
+                        <i class="fas fa-eye"></i> View
+                      </button>
+                      <button 
+                        (click)="removeItem(item)"
+                        class="btn btn-small btn-danger">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Job Description Modal -->
+<div *ngIf="showJobModal" class="modal" (click)="closeJobModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Job Description</h3>
+      <button class="modal-close" (click)="closeJobModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="jobTitle">Job Title *</label>
+        <input 
+          type="text" 
+          id="jobTitle" 
+          [(ngModel)]="jobTitle"
+          placeholder="e.g., Senior Software Engineer" 
+          class="form-input">
+      </div>
+      <div class="form-group">
+        <label for="jobDescription">Job Description *</label>
+        <textarea 
+          id="jobDescription" 
+          [(ngModel)]="jobDescription"
+          placeholder="Paste the complete job description here..." 
+          rows="12" 
+          class="form-textarea"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button (click)="saveJobDescription()" class="btn btn-primary">
+          <i class="fas fa-save"></i> Save Job Description
+        </button>
+        <button (click)="closeJobModal()" class="btn btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Candidate Modal -->
+<div *ngIf="showCandidateModal" class="modal" (click)="closeCandidateModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Candidate Information</h3>
+      <button class="modal-close" (click)="closeCandidateModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="candidateName">Full Name *</label>
+        <input 
+          type="text" 
+          id="candidateName" 
+          [(ngModel)]="candidateName"
+          placeholder="Enter candidate name" 
+          class="form-input">
+      </div>
+      <div class="form-group">
+        <label for="candidateEmail">Email Address *</label>
+        <input 
+          type="email" 
+          id="candidateEmail" 
+          [(ngModel)]="candidateEmail"
+          placeholder="Enter email address" 
+          class="form-input">
+      </div>
+      <div class="form-group">
+        <label for="candidatePhone">Phone Number</label>
+        <input 
+          type="tel" 
+          id="candidatePhone" 
+          [(ngModel)]="candidatePhone"
+          placeholder="Enter phone number" 
+          class="form-input">
+      </div>
+      <div class="modal-actions">
+        <button (click)="saveCandidate()" class="btn btn-primary">
+          <i class="fas fa-save"></i> Save Candidate
+        </button>
+        <button (click)="closeCandidateModal()" class="btn btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Pair Modal -->
+<div *ngIf="showBatchPairModal" class="modal" (click)="closeBatchPairModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Add Candidate-Resume Pair</h3>
+      <button class="modal-close" (click)="closeBatchPairModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="batchCandidateSelect">Select Candidate *</label>
+        <div class="candidate-select-group">
+          <select [(ngModel)]="batchCandidateId" class="form-select">
+            <option [ngValue]="null">Choose existing candidate...</option>
+            <option *ngFor="let candidate of candidates; trackBy: trackByCandidate" [ngValue]="candidate.id">
+              {{ candidate.name }}
+            </option>
+          </select>
+          <button (click)="openCandidateModal()" class="btn btn-outline btn-sm">
+            <i class="fas fa-user-plus"></i> Quick Add
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="batchResumeFile">Upload Resume *</label>
+        <div class="file-upload-area">
+          <input 
+            type="file" 
+            #batchFileInput
+            (change)="onBatchFileSelected($event)"
+            accept=".pdf" 
+            hidden>
+          <button (click)="batchFileInput.click()" class="btn btn-outline btn-block">
+            <i class="fas fa-file-pdf"></i> Choose PDF Resume
+          </button>
+          <div *ngIf="batchFileName" class="selected-file">
+            <i class="fas fa-file-pdf"></i>
+            <span>{{ batchFileName }}</span>
+            <button (click)="clearBatchFile()" class="btn-clear-file">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+        <small class="form-hint">PDF files only, max 10MB</small>
+      </div>
+
+      <div class="modal-actions">
+        <button 
+          (click)="addBatchPair()" 
+          class="btn btn-primary"
+          [disabled]="!batchCandidateId || !batchFile">
+          <i class="fas fa-plus"></i> Add to Batch
+        </button>
+        <button (click)="closeBatchPairModal()" class="btn btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Result Modal -->
+<div *ngIf="showResultModal" class="modal" (click)="closeResultModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Analysis Results - {{ selectedResult?.candidateName }}</h3>
+      <button class="modal-close" (click)="closeResultModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body" *ngIf="selectedResult && selectedResult.result && selectedResult.matchScore !== undefined">
+      <div class="resume-details">
+        <div class="detail-section">
+          <h4><i class="fas fa-chart-line"></i> Match Score</h4>
+          <div class="score-display">
+            <span 
+              class="score"
+              [class.high]="selectedResult.matchScore! >= 80"
+              [class.medium]="selectedResult.matchScore! >= 60 && selectedResult.matchScore! < 80"
+              [class.low]="selectedResult.matchScore! < 60">
+              {{ selectedResult.matchScore }}%
+            </span>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h4><i class="fas fa-lightbulb"></i> Recommendation</h4>
+          <p>{{ selectedResult.result.Recommendation || 'No recommendation provided.' }}</p>
+        </div>
+
+        <div class="detail-section">
+          <h4><i class="fas fa-check-circle"></i> Matched Skills ({{ selectedResult.result.MatchedSkills.length || 0 }})</h4>
+          <div class="skills-container">
+            <span 
+              *ngFor="let skill of selectedResult.result.MatchedSkills" 
+              class="skill-tag matched">
+              {{ skill }}
+            </span>
+            <span *ngIf="selectedResult.result.MatchedSkills.length === 0" class="no-skills">
+              No matched skills
+            </span>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h4><i class="fas fa-exclamation-triangle"></i> Missing Skills ({{ selectedResult.result.MissingSkills.length || 0 }})</h4>
+          <div class="skills-container">
+            <span 
+              *ngFor="let skill of selectedResult.result.MissingSkills" 
+              class="skill-tag missing">
+              {{ skill }}
+            </span>
+            <span *ngIf="selectedResult.result.MissingSkills.length === 0" class="no-skills">
+              No missing skills
+            </span>
+          </div>
+        </div>
+
+        <div class="detail-section" *ngIf="selectedResult.result.Analysis">
+          <h4><i class="fas fa-file-alt"></i> Detailed Analysis</h4>
+          <div class="analysis-text">{{ selectedResult.result.Analysis }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
